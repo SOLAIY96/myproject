@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "./services/api";
+import { connectNotifications } from "./services/websocket";
 
 function App() {
   const [username, setUsername] = useState(
@@ -281,6 +282,30 @@ function App() {
       setError(err.message || "Unable to update notification.");
     }
   }
+
+  // WEBSOCKET CONNECTION
+
+  useEffect(() => {
+      if (!accessToken) return;
+
+      const socket = connectNotifications(
+          accessToken,
+          (data) => {
+              if (data.type === "notification" && data.notification) {
+                  setNotifications((previous) => [
+                      data.notification,
+                      ...previous,
+                  ]);
+
+                  setUnreadCount((previous) => previous + 1);
+              }
+          }
+      );
+
+      return () => {
+          socket.close();
+      };
+  }, [accessToken]);
 
   // TASKS
 
