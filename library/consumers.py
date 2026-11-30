@@ -1,4 +1,3 @@
-
 import json
 
 from channels.generic.websocket import AsyncWebsocketConsumer
@@ -34,8 +33,10 @@ class NotificationConsumer(AsyncWebsocketConsumer):
     async def notification_message(self, event):
 
         await self.send(
-            text_data=json.dumps({
-                "type": "notification",
-                "notification": event["notification"],
-            })
+            text_data=json.dumps(
+                {
+                    "type": "notification",
+                    "notification": event["notification"],
+                }
+            )
         )

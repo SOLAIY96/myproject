@@ -1,4 +1,3 @@
-
 from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
@@ -18,9 +17,7 @@ def get_user_from_token(token):
 
         user_id = validated_token[api_settings.USER_ID_CLAIM]
 
-        user = User.objects.get(
-            **{api_settings.USER_ID_FIELD: user_id}
-        )
+        user = User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
 
         if not user.is_active:
             return AnonymousUser()
@@ -44,9 +41,7 @@ class JWTAuthMiddleware:
 
     async def __call__(self, scope, receive, send):
 
-        query_string = scope.get(
-            "query_string", b""
-        ).decode("utf-8")
+        query_string = scope.get("query_string", b"").decode("utf-8")
 
         query_params = parse_qs(query_string)
 

@@ -45,9 +45,7 @@ CSRF_TRUSTED_ORIGINS = config(
     "CSRF_TRUSTED_ORIGINS",
     default="",
     cast=lambda value: [
-        origin.strip()
-        for origin in value.split(",")
-        if origin.strip()
+        origin.strip() for origin in value.split(",") if origin.strip()
     ],
 )
 
@@ -183,7 +181,7 @@ else:
             },
         },
     }
-    
+
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
@@ -305,12 +303,9 @@ CORS_ALLOWED_ORIGINS = config(
     "CORS_ALLOWED_ORIGINS",
     default="http://localhost:5173",
     cast=lambda value: [
-        origin.strip()
-        for origin in value.split(",")
-        if origin.strip()
+        origin.strip() for origin in value.split(",") if origin.strip()
     ],
 )
-
 
 
 # Production security settings

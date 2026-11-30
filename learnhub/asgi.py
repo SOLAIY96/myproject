@@ -15,12 +15,11 @@ django_asgi_app = get_asgi_application()
 from library.routing import websocket_urlpatterns
 from library.websocket_middleware import JWTAuthMiddleware
 
-application = ProtocolTypeRouter({
-    "http": django_asgi_app,
-
-    "websocket": AllowedHostsOriginValidator(
-        JWTAuthMiddleware(
-            URLRouter(websocket_urlpatterns)
-        )
-    ),
-})
+application = ProtocolTypeRouter(
+    {
+        "http": django_asgi_app,
+        "websocket": AllowedHostsOriginValidator(
+            JWTAuthMiddleware(URLRouter(websocket_urlpatterns))
+        ),
+    }
+)
