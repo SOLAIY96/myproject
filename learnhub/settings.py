@@ -41,11 +41,16 @@ ALLOWED_HOSTS = config(
     cast=lambda value: [host.strip() for host in value.split(",")],
 )
 
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    },
-}
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS",
+    default="",
+    cast=lambda value: [
+        origin.strip()
+        for origin in value.split(",")
+        if origin.strip()
+    ],
+)
+
 
 # Application definition
 
@@ -122,7 +127,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "learnhub.wsgi.application"
 
-ASGI_APPLICATION = "learnhub.asgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
@@ -162,6 +166,24 @@ REDIS_URL = config(
     default="redis://redis:6379/1",
 )
 
+ASGI_APPLICATION = "learnhub.asgi.application"
+
+if DEBUG or RUNNING_TESTS:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [REDIS_URL],
+            },
+        },
+    }
+    
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
@@ -279,21 +301,29 @@ sentry_sdk.init(
 )
 
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-]
+CORS_ALLOWED_ORIGINS = config(
+    "CORS_ALLOWED_ORIGINS",
+    default="http://localhost:5173",
+    cast=lambda value: [
+        origin.strip()
+        for origin in value.split(",")
+        if origin.strip()
+    ],
+)
+
 
 
 # Production security settings
 
-CI = os.environ.get("CI") == "True"
+SECURE_SSL_REDIRECT = not DEBUG and not CI
 
-SECURE_SSL_REDIRECT = not CI and not DEBUG
-SESSION_COOKIE_SECURE = not CI and not DEBUG
-CSRF_COOKIE_SECURE = not CI and not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG and not CI
+CSRF_COOKIE_SECURE = not DEBUG and not CI
 
-SECURE_HSTS_SECONDS = 31536000
+SECURE_CONTENT_TYPE_NOSNIFF = True
 
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_SECONDS = 31536000 if not DEBUG and not CI else 0
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG and not CI
 
 SECURE_HSTS_PRELOAD = False
