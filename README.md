@@ -12,6 +12,7 @@ The focus is production-minded backend work: payment reliability, upload validat
 - **Tested under concurrency.** The test suite includes a rollback test (a failed event write leaves the order untouched) and a `TransactionTestCase` that delivers the same webhook from two threads at once.
 - **Safe file uploads.** PDF, JPEG, and PNG only, with extension checks, file-signature checks (a renamed file is rejected), and a 5 MB limit.
 - **Ownership-based access.** Tasks, attachments, notifications, and payment status are only visible to their owner.
+- **JWT-authenticated WebSockets.** Django Channels supports authenticated WebSocket connections using SimpleJWT access tokens. Invalid, expired, and inactive-user tokens are rejected.
 - **Observability.** Every response carries an `X-Request-ID`, which is also attached to log lines. Sentry is optional through `SENTRY_DSN`.
 - **Health endpoints.** Liveness and readiness checks (PostgreSQL and Redis), with `503` when a dependency is down.
 - **CI.** GitHub Actions runs against real PostgreSQL and Redis services: Django system check, migration drift check, tests, Black, isort, and Flake8.
@@ -22,6 +23,7 @@ The focus is production-minded backend work: payment reliability, upload validat
 |---|---|
 | Backend | Python 3.12, Django, Django REST Framework |
 | App server | Gunicorn |
+| Real-time communication | Django Channels, WebSockets |
 
 main
 | Auth | Simple JWT (15-minute access tokens, 7-day refresh tokens) |
@@ -57,7 +59,14 @@ learnhub/
 ├── frontend/                      # React + Vite client
 ├── learnhub/                      # settings, urls, celery app, GraphQL schema
 ├── library/                       # models, serializers, views, services, tasks, middleware
-│   └── tests/
+    ├── consumers.py
+    ├── routing.py
+    ├── websocket_middleware.py
+    ├── models.py
+    ├── serializers.py
+    ├── views.py
+    ├── services/
+    └── tests/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .env.example
@@ -218,6 +227,48 @@ Authenticate with `Authorization: Bearer <access_token>`. List endpoints are pag
 | GET | `/notifications/` | List notifications, newest first | Authenticated |
 | GET, PATCH | `/notifications/{id}/` | Retrieve a notification, mark it as read | Owner |
 | GET | `/notifications/unread-count/` | Get the unread count | Authenticated |
+
+WebSockets
+
+The project supports real-time communication using Django Channels with JWT authentication.
+
+Type	Endpoint	Description	Access
+WebSocket	/ws/chat/	Establish an authenticated WebSocket connection	Authenticated
+Authentication
+
+WebSocket connections use a SimpleJWT access token.
+
+Example connection:
+
+javascript
+const token = "YOUR_ACCESS_TOKEN";
+
+const socket = new WebSocket(
+    `ws://localhost:8000/ws/chat/?token=${encodeURIComponent(token)}`
+);
+
+socket.onopen = () => {
+    console.log("WebSocket connected!");
+};
+
+socket.onmessage = (event) => {
+    console.log("Message:", event.data);
+};
+
+socket.onclose = (event) => {
+    console.log("WebSocket disconnected:", event.code);
+};
+
+
+Use wss:// instead of ws:// in production.
+
+Authentication Behavior
+Valid access tokens authenticate the corresponding user.
+Invalid or expired tokens are treated as unauthenticated.
+Inactive users are rejected.
+Unauthenticated connections are rejected by the WebSocket consumer.
+
+Security: Query-string tokens can appear in server logs. Use an appropriately secured authentication mechanism in production.
 
 ### Health
 
